@@ -6,8 +6,17 @@ import { Plus } from 'lucide-react'
 import { SearchInput } from '@/components/common/SearchInput'
 import { Pagination } from '@/components/common/Pagination'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
-import { setFilters, setPage, setLimit, deleteAgency } from '@/redux/slices/agencySlice'
+import {
+  setFilters,
+  setPage,
+  setLimit,
+  deleteAgency,
+  setAgencies,
+} from '@/redux/slices/agencySlice'
 import { useUrlString, useUrlNumber } from '@/hooks/useUrlState'
+import { adminService } from '@/services'
+import { ApiError } from '@/lib/api/types'
+import { resolveMediaUrl } from '@/utils/mediaUrl'
 import {
   Select,
   SelectContent,
@@ -38,6 +47,43 @@ export default function AgencyManagement() {
   const [itemsPerPage, setItemsPerPage] = useUrlNumber('limit', 10)
 
   const { filteredList, pagination } = useAppSelector((state) => state.agencies)
+
+  useEffect(() => {
+    let cancelled = false
+    const load = async () => {
+      try {
+        const result = await adminService.agencies({
+          page: 1,
+          limit: 100,
+          search: searchQuery || undefined,
+          status: statusFilter !== 'all' ? statusFilter : undefined,
+        })
+        if (!cancelled) {
+          dispatch(
+            setAgencies(
+              result.items.map((a) => ({
+                ...a,
+                logo: resolveMediaUrl(a.logo),
+              }))
+            )
+          )
+        }
+      } catch (err) {
+        if (!cancelled) {
+          toast({
+            title: 'Failed to load agencies',
+            description:
+              err instanceof ApiError ? err.message : 'Please try again.',
+            variant: 'destructive',
+          })
+        }
+      }
+    }
+    void load()
+    return () => {
+      cancelled = true
+    }
+  }, [dispatch, searchQuery, statusFilter])
 
   useEffect(() => {
     dispatch(

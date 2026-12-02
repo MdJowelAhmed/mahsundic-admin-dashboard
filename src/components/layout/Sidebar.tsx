@@ -16,12 +16,14 @@ import {
   CreditCard,
   HelpCircle,
   ListOrdered,
+  HeartHandshake,
+  Mail,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
-import { toggleSidebar } from '@/redux/slices/uiSlice'
+import { setSidebarCollapsed, toggleSidebar } from '@/redux/slices/uiSlice'
 import { cn } from '@/utils/cn'
 import { UserRole } from '@/types/roles'
 
@@ -79,6 +81,18 @@ const navItems: NavItem[] = [
     href: '/clients',
     icon: Users,
     allowedRoles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.EMPLOYEE], // All can access
+  },
+  {
+    title: 'Trusted Partners',
+    href: '/partners',
+    icon: HeartHandshake,
+    allowedRoles: [UserRole.SUPER_ADMIN],
+  },
+  {
+    title: 'Contact Messages',
+    href: '/contact-messages',
+    icon: Mail,
+    allowedRoles: [UserRole.SUPER_ADMIN, UserRole.ADMIN],
   },
 ]
 
@@ -275,10 +289,16 @@ interface SidebarNavItemProps {
 
 function SidebarNavItem({ item, collapsed }: SidebarNavItemProps) {
   const Icon = item.icon
+  const dispatch = useAppDispatch()
 
   const linkContent = (
     <NavLink
       to={item.href}
+      onClick={() => {
+        if (window.innerWidth < 1024) {
+          dispatch(setSidebarCollapsed(true))
+        }
+      }}
       className={({ isActive }) =>
         cn(
           'flex items-center gap-3 px-3 py-2.5 rounded-sm transition-all duration-200',

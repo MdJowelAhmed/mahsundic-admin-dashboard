@@ -1,13 +1,20 @@
-import { Outlet, Navigate } from 'react-router-dom'
+import { Outlet, Navigate, useLocation } from 'react-router-dom'
 import { useAppSelector } from '@/redux/hooks'
 import { motion } from 'framer-motion'
 
 export default function AuthLayout() {
-  const { isAuthenticated } = useAppSelector((state) => state.auth)
+  const { isAuthenticated, user } = useAppSelector((state) => state.auth)
+  const location = useLocation()
 
-  // If already authenticated, redirect to dashboard
-  if (isAuthenticated) {
-    return <Navigate to="/dashboard" replace />
+  // Already logged in → go back where they came from (reload-safe), else role home.
+  if (isAuthenticated && user) {
+    const from = (location.state as { from?: { pathname?: string } } | null)?.from
+      ?.pathname
+    if (from && from !== '/auth/login' && !from.startsWith('/auth')) {
+      return <Navigate to={from} replace />
+    }
+    const home = user.role === 'super-admin' ? '/dashboard' : '/cars'
+    return <Navigate to={home} replace />
   }
 
   return (

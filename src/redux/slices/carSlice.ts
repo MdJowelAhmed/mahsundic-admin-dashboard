@@ -1,7 +1,5 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit'
 import type { Car, CarFilters } from '@/types'
-import { carListData } from '@/pages/carlist/carData'
-import { applyBusinessIds } from '@/utils/applyBusinessIds'
 
 interface CarState {
   list: Car[]
@@ -17,12 +15,9 @@ interface CarState {
   error: string | null
 }
 
-// Apply businessIds to car data for demo purposes
-const carsWithBusinessIds = applyBusinessIds(carListData)
-
 const initialState: CarState = {
-  list: carsWithBusinessIds,
-  filteredList: carsWithBusinessIds,
+  list: [],
+  filteredList: [],
   filters: {
     search: '',
     carClass: 'all',
@@ -37,8 +32,8 @@ const initialState: CarState = {
   pagination: {
     page: 1,
     limit: 10,
-    total: carsWithBusinessIds.length,
-    totalPages: Math.ceil(carsWithBusinessIds.length / 10),
+    total: 0,
+    totalPages: 0,
   },
   isLoading: false,
   error: null,

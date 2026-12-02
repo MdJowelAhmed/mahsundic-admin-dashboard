@@ -6,6 +6,9 @@ import { Input } from '@/components/ui/input'
 import { useAppSelector } from '@/redux/hooks'
 import { cn } from '@/utils/cn'
 import { motion } from 'framer-motion'
+import { authService } from '@/services'
+import { tokenStore } from '@/lib/api/client'
+import { ApiError } from '@/lib/api/types'
 
 const OTP_LENGTH = 6
 
@@ -79,33 +82,45 @@ export default function VerifyEmail() {
       return
     }
 
+    if (!email) {
+      setError('Missing email. Go back and try again.')
+      return
+    }
+
     setIsLoading(true)
 
     try {
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 1500))
-
-      // Mock verification - accept any 6-digit code
-      if (code === '123456' || code.length === 6) {
-        if (isPasswordReset) {
-          navigate('/auth/reset-password')
-        } else {
-          navigate('/auth/login', { state: { verified: true } })
+      const res = await authService.verifyEmail(email, Number(code))
+      const resetToken = res.data
+      if (isPasswordReset) {
+        if (typeof resetToken === 'string' && resetToken.trim()) {
+          tokenStore.setReset(resetToken)
         }
+        navigate('/auth/reset-password')
       } else {
-        setError('Invalid verification code')
+        navigate('/auth/login', { state: { verified: true } })
       }
-    } catch {
-      setError('An error occurred. Please try again.')
+    } catch (err) {
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : 'An error occurred. Please try again.'
+      )
     } finally {
       setIsLoading(false)
     }
   }
 
   const handleResend = async () => {
+    if (!email || resendTimer > 0) return
     setResendTimer(30)
-    // Simulate resending code
-    await new Promise((resolve) => setTimeout(resolve, 500))
+    try {
+      await authService.resendOtp(email)
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.message : 'Failed to resend code.'
+      )
+    }
   }
 
   return (

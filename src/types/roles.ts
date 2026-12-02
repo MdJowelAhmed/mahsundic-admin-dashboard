@@ -20,16 +20,22 @@ export const ROUTE_PERMISSIONS: Record<string, UserRole[]> = {
   '/agency-management': [UserRole.SUPER_ADMIN],
   '/settings/faq': [UserRole.SUPER_ADMIN],
   '/transactions-history': [UserRole.SUPER_ADMIN],
+  '/contact-messages': [UserRole.SUPER_ADMIN, UserRole.ADMIN],
+  '/partners': [UserRole.SUPER_ADMIN],
   
   // Shared routes (all can access)
   '/cars': [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.EMPLOYEE],
   '/booking-management': [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.EMPLOYEE],
   '/calender': [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.EMPLOYEE],
   '/clients': [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.EMPLOYEE],
+  '/products': [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.EMPLOYEE],
+  '/categories': [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.EMPLOYEE],
   
   // Settings - accessible to all
   '/settings/profile': [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.EMPLOYEE],
   '/settings/password': [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.EMPLOYEE],
+  '/settings/terms': [UserRole.SUPER_ADMIN],
+  '/settings/privacy': [UserRole.SUPER_ADMIN],
 };
 
 // Helper function to check if user has access to a route

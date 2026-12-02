@@ -31,30 +31,22 @@ import AgencyManagement from './pages/agency-management/AgencyManagement'
 import Calender from './pages/calender/Calender'
 import TransactionsHistory from './pages/transictions-history/TransactionsHistory'
 import FAQ from './pages/FAQ/FAQ'
+import PartnersManagement from './pages/partners/PartnersManagement'
+import ContactMessages from './pages/contact/ContactMessages'
 import NotFound from './pages/NotFound/NotFound'
 
-// Component to redirect based on user role
+// Only used for `/` — keep current tab on reload; do not force /dashboard.
 function RoleBasedRedirect() {
   const { user } = useAppSelector((state) => state.auth)
-  
-  // 🔍 Console log for debugging
-  console.log('🔄 RoleBasedRedirect Debug:')
-  console.log('User:', user)
-  console.log('User Role:', user?.role)
-  
+
   if (!user) {
-    console.log('❌ No user, redirecting to /auth/login')
     return <Navigate to="/auth/login" replace />
   }
 
-  // Super Admin -> /dashboard, Admin/Employee -> /cars
   if (user.role === 'super-admin') {
-    console.log('✅ Super Admin, redirecting to /dashboard')
     return <Navigate to="/dashboard" replace />
-  } else {
-    console.log('✅ Admin/Employee, redirecting to /cars')
-    return <Navigate to="/cars" replace />
   }
+  return <Navigate to="/cars" replace />
 }
 
 function App() {
@@ -168,6 +160,24 @@ function App() {
           
           {/* Client Management */}
           <Route path="clients" element={<ClientManagement />} />
+
+          <Route
+            path="partners"
+            element={
+              <RoleBasedRoute allowedRoles={[UserRole.SUPER_ADMIN]}>
+                <PartnersManagement />
+              </RoleBasedRoute>
+            }
+          />
+
+          <Route
+            path="contact-messages"
+            element={
+              <RoleBasedRoute allowedRoles={[UserRole.SUPER_ADMIN, UserRole.ADMIN]}>
+                <ContactMessages />
+              </RoleBasedRoute>
+            }
+          />
           
           {/* Product Management */}
           <Route path="products" element={<ProductList />} />

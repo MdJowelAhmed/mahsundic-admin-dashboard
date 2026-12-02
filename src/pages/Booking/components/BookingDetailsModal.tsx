@@ -63,8 +63,8 @@ export function BookingDetailsModal({
       open={open}
       onClose={onClose}
       title="Booking Details"
-      size="lg"
-      className="max-w-4xl bg-white"
+      size="full"
+      className="max-w-4xl w-[calc(100%-1.5rem)] bg-white"
     >
       <div className="space-y-6">
         {/* Booking Header */}

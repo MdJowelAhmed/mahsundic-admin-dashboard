@@ -11,10 +11,19 @@ import { AddEditClientModal } from './components/AddEditClientModal'
 import { ViewClientDetailsModal } from './components/ViewClientDetailsModal'
 import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
-import { setFilters, setPage, setLimit, setClientStatus } from '@/redux/slices/clientSlice'
+import {
+  setFilters,
+  setPage,
+  setLimit,
+  setClientStatus,
+  setClients,
+} from '@/redux/slices/clientSlice'
 import { useUrlString, useUrlNumber } from '@/hooks/useUrlState'
 import { toast } from '@/utils/toast'
 import type { Client, ClientStatus } from '@/types'
+import { adminService } from '@/services'
+import { ApiError } from '@/lib/api/types'
+import { resolveMediaUrl } from '@/utils/mediaUrl'
 
 export default function ClientManagement() {
   const dispatch = useAppDispatch()
@@ -42,6 +51,44 @@ export default function ClientManagement() {
   const { filteredList, pagination } = useAppSelector(
     (state) => state.clients
   )
+
+  useEffect(() => {
+    let cancelled = false
+    const load = async () => {
+      try {
+        const result = await adminService.clients({
+          page: 1,
+          limit: 100,
+          search: searchQuery || undefined,
+          status: statusFilter !== 'all' ? statusFilter : undefined,
+        })
+        if (!cancelled) {
+          dispatch(
+            setClients(
+              result.items.map((c) => ({
+                ...c,
+                avatar: resolveMediaUrl(c.avatar),
+                photo: resolveMediaUrl(c.photo),
+              }))
+            )
+          )
+        }
+      } catch (err) {
+        if (!cancelled) {
+          toast({
+            title: 'Failed to load clients',
+            description:
+              err instanceof ApiError ? err.message : 'Please try again.',
+            variant: 'destructive',
+          })
+        }
+      }
+    }
+    void load()
+    return () => {
+      cancelled = true
+    }
+  }, [dispatch, searchQuery, statusFilter])
 
   // Sync URL state with Redux filters
   useEffect(() => {
@@ -98,8 +145,11 @@ export default function ClientManagement() {
       const { type, client } = confirmAction
 
       if (type === 'toggle') {
-        const nextStatus: ClientStatus =
-          client.status === 'verified' ? 'unverified' : 'verified'
+        const nextVerified = client.status !== 'verified'
+        await adminService.setUserVerified(client.id, nextVerified)
+        const nextStatus: ClientStatus = nextVerified
+          ? 'verified'
+          : 'unverified'
         dispatch(setClientStatus({ id: client.id, status: nextStatus }))
         toast({
           title: 'Success',
@@ -107,6 +157,7 @@ export default function ClientManagement() {
           variant: 'success',
         })
       } else if (type === 'approve') {
+        await adminService.setUserVerified(client.id, true)
         dispatch(setClientStatus({ id: client.id, status: 'verified' }))
         toast({
           title: 'Success',
@@ -114,6 +165,7 @@ export default function ClientManagement() {
           variant: 'success',
         })
       } else if (type === 'reject') {
+        await adminService.setUserVerified(client.id, false)
         dispatch(setClientStatus({ id: client.id, status: 'unverified' }))
         toast({
           title: 'Success',
@@ -192,30 +244,27 @@ export default function ClientManagement() {
       transition={{ duration: 0.3 }}
       className="space-y-6"
     >
-      <Card className="bg-white border-0 shadow-sm">
-        <CardHeader className="flex flex-row items-center justify-between pb-6">
-          <CardTitle className="text-xl font-bold text-slate-800">
+      <Card className="bg-white border-0 shadow-sm overflow-hidden">
+        <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between pb-4 sm:pb-6">
+          <CardTitle className="text-lg sm:text-xl font-bold text-slate-800">
             Clients
           </CardTitle>
-          <div className="flex items-center gap-3">
-            {/* Search Input */}
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 sm:gap-3 w-full sm:w-auto">
             <SearchInput
               value={searchQuery}
               onChange={setSearchQuery}
-              placeholder="Search Car name & Transmission"
-              className="w-[300px]"
+              placeholder="Search client name, email…"
+              className="w-full sm:w-[240px] md:w-[300px]"
             />
 
-            {/* Filter Dropdown */}
             <ClientFilterDropdown
               value={statusFilter as ClientStatus | 'all'}
               onChange={setStatusFilter}
             />
 
-            {/* Add New Client Button */}
             <Button
               onClick={handleAddNew}
-              className="bg-primary-foreground hover:bg-blue-700 text-white"
+              className="bg-primary-foreground hover:bg-blue-700 text-white w-full sm:w-auto"
             >
               <Plus className="h-4 w-4 mr-2" />
               Add New Client

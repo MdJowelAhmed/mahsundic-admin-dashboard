@@ -1,3 +1,5 @@
+export { DateRangePicker } from './DateRangePicker'
+export type { DateRangeValue } from './DateRangePicker'
 export { SearchInput } from './SearchInput'
 export { FilterDropdown } from './FilterDropdown'
 export { Pagination } from './Pagination'
