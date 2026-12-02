@@ -1,6 +1,5 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit'
 import type { Booking, BookingFilters, BookingStatus } from '@/types'
-import { carBookingsData } from '@/pages/Booking/bookingData'
 
 interface BookingState {
   list: Booking[]
@@ -17,38 +16,8 @@ interface BookingState {
 }
 
 const initialState: BookingState = {
-  list: carBookingsData.map((booking) => ({
-    id: booking.id,
-    startDate: booking.startDate,
-    endDate: booking.endDate,
-    clientName: booking.clientName,
-    clientEmail: booking.clientEmail,
-    clientPhone: booking.clientPhone,
-    carModel: booking.carModel,
-    carImage: booking.carImage,
-    carName: booking.carName,
-    licensePlate: booking.licensePlate,
-    plan: booking.plan,
-    payment: booking.payment,
-    paymentStatus: booking.paymentStatus as 'Paid' | 'Pending',
-    status: booking.status as BookingStatus,
-  })),
-  filteredList: carBookingsData.map((booking) => ({
-    id: booking.id,
-    startDate: booking.startDate,
-    endDate: booking.endDate,
-    clientName: booking.clientName,
-    carModel: booking.carModel,
-    carImage: booking.carImage,
-    carName: booking.carName,
-    clientEmail: booking.clientEmail,
-    clientPhone: booking.clientPhone,
-    licensePlate: booking.licensePlate,
-    plan: booking.plan,
-    payment: booking.payment,
-    paymentStatus: booking.paymentStatus as 'Paid' | 'Pending',
-    status: booking.status as BookingStatus,
-  })),
+  list: [],
+  filteredList: [],
   filters: {
     search: '',
     status: 'all',
@@ -56,8 +25,8 @@ const initialState: BookingState = {
   pagination: {
     page: 1,
     limit: 10,
-    total: carBookingsData.length,
-    totalPages: Math.ceil(carBookingsData.length / 10),
+    total: 0,
+    totalPages: 0,
   },
   isLoading: false,
   error: null,
@@ -77,27 +46,25 @@ const bookingSlice = createSlice({
     },
     setFilters: (state, action: PayloadAction<Partial<BookingFilters>>) => {
       state.filters = { ...state.filters, ...action.payload }
-      
-      // Apply filters
+
       let filtered = [...state.list]
-      
-      // Search filter
+
       if (state.filters.search) {
         const searchLower = state.filters.search.toLowerCase()
         filtered = filtered.filter(
           (booking) =>
             booking.clientName.toLowerCase().includes(searchLower) ||
             booking.carModel.toLowerCase().includes(searchLower) ||
-            booking.id.toLowerCase().includes(searchLower) ||
             booking.licensePlate.toLowerCase().includes(searchLower)
         )
       }
-      
-      // Status filter
+
       if (state.filters.status !== 'all') {
-        filtered = filtered.filter((booking) => booking.status === state.filters.status)
+        filtered = filtered.filter(
+          (booking) => booking.status === state.filters.status
+        )
       }
-      
+
       state.filteredList = filtered
       state.pagination.total = filtered.length
       state.pagination.totalPages = Math.ceil(
@@ -112,7 +79,6 @@ const bookingSlice = createSlice({
       state.pagination.totalPages = Math.ceil(
         state.list.length / state.pagination.limit
       )
-      state.pagination.page = 1
     },
     setPage: (state, action: PayloadAction<number>) => {
       state.pagination.page = action.payload
@@ -124,23 +90,6 @@ const bookingSlice = createSlice({
       )
       state.pagination.page = 1
     },
-    updateBookingStatus: (
-      state,
-      action: PayloadAction<{ id: string; status: BookingStatus }>
-    ) => {
-      const { id, status } = action.payload
-      const bookingIndex = state.list.findIndex((b) => b.id === id)
-      if (bookingIndex !== -1) {
-        state.list[bookingIndex].status = status
-      }
-      const filteredIndex = state.filteredList.findIndex((b) => b.id === id)
-      if (filteredIndex !== -1) {
-        state.filteredList[filteredIndex].status = status
-      }
-    },
-    setLoading: (state, action: PayloadAction<boolean>) => {
-      state.isLoading = action.payload
-    },
     addBooking: (state, action: PayloadAction<Booking>) => {
       state.list.unshift(action.payload)
       state.filteredList.unshift(action.payload)
@@ -148,6 +97,38 @@ const bookingSlice = createSlice({
       state.pagination.totalPages = Math.ceil(
         state.list.length / state.pagination.limit
       )
+    },
+    updateBooking: (state, action: PayloadAction<Booking>) => {
+      const index = state.list.findIndex((b) => b.id === action.payload.id)
+      if (index !== -1) state.list[index] = action.payload
+      const filteredIndex = state.filteredList.findIndex(
+        (b) => b.id === action.payload.id
+      )
+      if (filteredIndex !== -1) state.filteredList[filteredIndex] = action.payload
+    },
+    updateBookingStatus: (
+      state,
+      action: PayloadAction<{ id: string; status: BookingStatus }>
+    ) => {
+      const apply = (booking: Booking) =>
+        booking.id === action.payload.id
+          ? { ...booking, status: action.payload.status }
+          : booking
+      state.list = state.list.map(apply)
+      state.filteredList = state.filteredList.map(apply)
+    },
+    deleteBooking: (state, action: PayloadAction<string>) => {
+      state.list = state.list.filter((b) => b.id !== action.payload)
+      state.filteredList = state.filteredList.filter(
+        (b) => b.id !== action.payload
+      )
+      state.pagination.total = state.list.length
+      state.pagination.totalPages = Math.ceil(
+        state.list.length / state.pagination.limit
+      )
+    },
+    setLoading: (state, action: PayloadAction<boolean>) => {
+      state.isLoading = action.payload
     },
     setError: (state, action: PayloadAction<string | null>) => {
       state.error = action.payload
@@ -161,11 +142,13 @@ export const {
   clearFilters,
   setPage,
   setLimit,
-  updateBookingStatus,
   addBooking,
+  updateBooking,
+  updateBookingStatus,
+  deleteBooking,
   setLoading,
   setError,
 } = bookingSlice.actions
 
+export type { BookingStatus }
 export default bookingSlice.reducer
-

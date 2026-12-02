@@ -13,9 +13,17 @@ import { Pagination } from "@/components/common/Pagination";
 import { TransactionTable } from "./components/TransactionTable";
 import { ViewTransactionDetailsModal } from "./components/ViewTransactionDetailsModal";
 import { useAppDispatch, useAppSelector } from "@/redux/hooks";
-import { setFilters, setPage, setLimit } from "@/redux/slices/transactionSlice";
+import {
+  setFilters,
+  setPage,
+  setLimit,
+  setTransactions,
+} from "@/redux/slices/transactionSlice";
 import { useUrlString, useUrlNumber } from "@/hooks/useUrlState";
 import type { Transaction, TransactionStatus } from "@/types";
+import { adminService } from "@/services";
+import { ApiError } from "@/lib/api/types";
+import { toast } from "@/utils/toast";
 
 const STATUS_OPTIONS: { value: TransactionStatus | "all"; label: string }[] = [
   { value: "all", label: "All Status" },
@@ -44,6 +52,45 @@ export default function TransactionsHistory() {
     (state) => state.transactions
   );
 
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const result = await adminService.payments({
+          page: 1,
+          limit: 100,
+          search: searchQuery || undefined,
+          status:
+            statusFilter === "Completed"
+              ? "SUCCEEDED"
+              : statusFilter === "Failed"
+                ? "FAILED"
+                : statusFilter === "Cancelled"
+                  ? "REFUNDED"
+                  : statusFilter === "Pending"
+                    ? "REQUIRES_PAYMENT"
+                    : undefined,
+        });
+        if (!cancelled) {
+          dispatch(setTransactions(result.items as Transaction[]));
+        }
+      } catch (err) {
+        if (!cancelled) {
+          toast({
+            title: "Failed to load payments",
+            description:
+              err instanceof ApiError ? err.message : "Please try again.",
+            variant: "destructive",
+          });
+        }
+      }
+    };
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [dispatch, searchQuery, statusFilter]);
+
   // Sync URL state with Redux filters
   useEffect(() => {
     dispatch(
@@ -70,10 +117,21 @@ export default function TransactionsHistory() {
     return filteredList.slice(startIndex, startIndex + pagination.limit);
   }, [filteredList, pagination.page, pagination.limit]);
 
-  // Handlers
-  const handleView = (transaction: Transaction) => {
+  // Handlers — fetch single payment from API for details
+  const handleView = async (transaction: Transaction) => {
     setSelectedTransaction(transaction);
     setIsViewModalOpen(true);
+    try {
+      const detail = await adminService.payment(transaction.id);
+      if (detail) setSelectedTransaction(detail);
+    } catch (err) {
+      toast({
+        title: "Failed to load payment details",
+        description:
+          err instanceof ApiError ? err.message : "Showing list data only.",
+        variant: "destructive",
+      });
+    }
   };
 
   const handlePageChange = (page: number) => {

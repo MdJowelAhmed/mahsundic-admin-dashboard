@@ -14,13 +14,18 @@ import {
     ResponsiveContainer,
 } from 'recharts'
 
-const rentStatusData = [
-    { name: 'Running', value: 45, color: '#06B6D4' },
-    { name: 'Completed', value: 30, color: '#10B981' },
-    { name: 'Upcoming', value: 25, color: '#3B82F6' }
+const defaultRentStatusData = [
+    { name: 'Running', value: 0, color: '#06B6D4' },
+    { name: 'Completed', value: 0, color: '#10B981' },
+    { name: 'Upcoming', value: 0, color: '#3B82F6' }
 ]
 
-export function RentStatusChart() {
+export function RentStatusChart({
+    data = defaultRentStatusData,
+}: {
+    data?: Array<{ name: string; value: number; color: string }>
+}) {
+    const rentStatusData = data
     return (
         <div className="">
             <Card>

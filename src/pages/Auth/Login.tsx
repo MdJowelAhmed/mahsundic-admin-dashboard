@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -7,7 +7,6 @@ import { Eye, EyeOff, Mail, Lock, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
 import { useAppDispatch, useAppSelector } from "@/redux/hooks";
 import {
   loginStart,
@@ -16,6 +15,11 @@ import {
 } from "@/redux/slices/authSlice";
 import { cn } from "@/utils/cn";
 import { motion } from "framer-motion";
+import { authService, userService } from "@/services";
+import { tokenStore } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/types";
+import { mapBackendRole, splitDisplayName } from "@/utils/roleMap";
+import { UserRole } from "@/types/roles";
 
 const loginSchema = z.object({
   email: z.string().email("Please enter a valid email"),
@@ -25,12 +29,14 @@ const loginSchema = z.object({
 
 type LoginFormData = z.infer<typeof loginSchema>;
 
-
 export default function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
   const dispatch = useAppDispatch();
   const { isLoading, error } = useAppSelector((state) => state.auth);
   const [showPassword, setShowPassword] = useState(false);
+  const fromPath = (location.state as { from?: { pathname?: string } } | null)
+    ?.from?.pathname;
 
   const {
     register,
@@ -44,115 +50,72 @@ export default function Login() {
       remember: false,
     },
   });
-  const user = [
-    {
-      id: "1",
-      email: "superadmin@example.com",
-      password: "password",
-      role: "Super Admin",
-    },
-    {
-      id: "2",
-      email: "employee1@example.com",
-      password: "password",
-      role: "Employee",
-    },
-    {
-      id: "3",
-      email: "employee2@example.com",
-      password: "password",
-      role: "Employee",
-    },
-    {
-      id: "4",
-      email: "admin@example.com",
-      password: "password",
-      role: "Admin",
-    }
-  ]
 
   const onSubmit = async (data: LoginFormData) => {
     dispatch(loginStart());
 
     try {
-      await new Promise((resolve) => setTimeout(resolve, 800));
-
-      const foundUser = user.find(
-        (u) => u.email === data.email && u.password === data.password
-      );
-
-      if (!foundUser) {
-        dispatch(loginFailure("Invalid email or password"));
+      const loginRes = await authService.login(data.email, data.password);
+      const tokens = loginRes.data;
+      if (!tokens?.accessToken) {
+        dispatch(loginFailure(loginRes.message || "Login failed"));
         return;
       }
 
-      // Role mapping to match UserRole enum:
-      // "Super Admin" -> 'super-admin' (can access /dashboard)
-      // "Admin" -> 'admin' (goes to /cars)
-      // "Employee" -> 'employee' (goes to /cars)
-      let role: 'super-admin' | 'admin' | 'employee' = 'employee';
-      let firstName = "User";
-      
-      if (foundUser.role === "Super Admin") {
-        role = 'super-admin';
-        firstName = "Super Admin";
-      } else if (foundUser.role === "Admin") {
-        role = 'admin';
-        firstName = "Admin";
-      } else {
-        role = 'employee';
-        firstName = "Employee";
+      authService.persistTokens(tokens.accessToken, tokens.refreshToken);
+
+      const profileRes = await userService.getProfile();
+      const profile = profileRes.data;
+      if (!profile) {
+        dispatch(loginFailure("Unable to load profile"));
+        return;
       }
 
-      // 🔍 Console log for debugging
-      console.log('🔐 Login Debug Info:');
-      console.log('Found User Role:', foundUser.role);
-      console.log('Mapped Role:', role);
-      console.log('User Email:', foundUser.email);
+      const role = mapBackendRole(profile.role);
+      if (!role) {
+        tokenStore.clearAuth();
+        dispatch(
+          loginFailure(
+            "This account cannot access the admin dashboard. Use a SUPER_ADMIN or AGENCY account."
+          )
+        );
+        return;
+      }
+
+      const { firstName, lastName } = splitDisplayName(profile.name);
 
       dispatch(
         loginSuccess({
           user: {
-            id: foundUser.id,
-            email: foundUser.email,
-            firstName: firstName,
-            lastName: "User",
-            role: role,
+            id: String(profile._id),
+            email: profile.email,
+            firstName,
+            lastName,
+            avatar: profile.image,
+            role,
           },
-          token: "mock-jwt-token-" + Date.now(),
+          token: tokens.accessToken,
         })
       );
 
-      // 🔍 Console log after dispatch
-      console.log('✅ User dispatched with role:', role);
-      console.log('📍 Redirecting to:', role === 'super-admin' ? '/dashboard' : '/cars');
-
-      // Redirect logic:
-      // Super Admin -> /dashboard
-      // Admin and Employee -> /cars
-      console.log('🚀 About to navigate, role:', role)
-      
-      if (role === 'super-admin') {
-        console.log('📍 Navigating to /dashboard')
+      if (fromPath && fromPath !== "/auth/login" && !fromPath.startsWith("/auth")) {
+        navigate(fromPath, { replace: true });
+      } else if (role === UserRole.SUPER_ADMIN) {
         navigate("/dashboard", { replace: true });
-      } else if (role === 'admin') {
-        console.log('📍 Navigating to /cars')
-        navigate("/cars", { replace: true });
-      } else if (role === 'employee') {
-        console.log('📍 Navigating to /cars')
+      } else {
         navigate("/cars", { replace: true });
       }
-      
-      console.log('✅ Navigate called')
-    } catch {
-      dispatch(loginFailure("An error occurred. Please try again."));
+    } catch (err) {
+      const message =
+        err instanceof ApiError
+          ? err.message
+          : "An error occurred. Please try again.";
+      dispatch(loginFailure(message));
     }
   };
 
-
   return (
     <div className="space-y-6">
-      {/* Mobile Logo */}
       <div className="lg:hidden flex items-center justify-center gap-3 mb-8">
         <div className="h-10 w-10 rounded-xl bg-primary flex items-center justify-center">
           <span className="text-primary-foreground font-bold text-xl">D</span>
@@ -163,7 +126,7 @@ export default function Login() {
       <div className="space-y-2 text-center lg:text-left">
         <h1 className="text-2xl font-bold tracking-tight">Welcome back</h1>
         <p className="text-muted-foreground">
-          Enter your credentials to access your account
+          Sign in with your Motly SUPER_ADMIN or AGENCY account
         </p>
       </div>
 
@@ -267,43 +230,6 @@ export default function Login() {
           )}
         </Button>
       </form>
-
-      <div className="relative">
-        <Separator />
-        <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-background px-2 text-xs text-muted-foreground">
-          Demo Credentials
-        </span>
-      </div>
-
-      <div className="p-4 rounded-lg bg-muted/50 border text-sm space-y-3">
-        <div className="space-y-1">
-          <p className="font-semibold text-foreground">Super Admin Account:</p>
-          <p><strong>Email:</strong> superadmin@example.com</p>
-          <p><strong>Password:</strong> password</p>
-          {/* <p className="text-xs text-muted-foreground">→ Redirects to /dashboard</p> */}
-        </div>
-        {/* <Separator />
-        <div className="space-y-1">
-          <p className="font-semibold text-foreground">Admin Account:</p>
-          <p><strong>Email:</strong> admin@example.com</p>
-          <p><strong>Password:</strong> password</p>
-          <p className="text-xs text-muted-foreground">→ Redirects to /cars</p>
-        </div> */}
-        <Separator />
-        <div className="space-y-1">
-          <p className="font-semibold text-foreground">Employee Account 1:</p>
-          <p><strong>Email:</strong> employee1@example.com</p>
-          <p><strong>Password:</strong> password</p>
-          {/* <p className="text-xs text-muted-foreground">→ Redirects to /cars</p> */}
-        </div>
-        <Separator />
-        <div className="space-y-1">
-          <p className="font-semibold text-foreground">Employee Account 2:</p>
-          <p><strong>Email:</strong> employee2@example.com</p>
-          <p><strong>Password:</strong> password</p>
-          {/* <p className="text-xs text-muted-foreground">→ Redirects to /cars</p> */}
-        </div>
-      </div>
     </div>
   );
 }

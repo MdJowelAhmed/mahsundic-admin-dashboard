@@ -18,7 +18,11 @@ import {
   setPage,
   setLimit,
   deleteCar,
+  setCars,
+  setLoading,
 } from '@/redux/slices/carSlice'
+import { carService } from '@/services'
+import { ApiError } from '@/lib/api/types'
 import {
   selectPaginatedRoleBasedCars,
   selectRoleBasedCarsCount,
@@ -55,6 +59,36 @@ export default function CarList() {
   const { pagination } = useAppSelector((state) => state.cars)
   const isBusiness = useIsBusiness()
   const { user } = useAppSelector((state) => state.auth)
+
+  useEffect(() => {
+    let cancelled = false
+    const load = async () => {
+      dispatch(setLoading(true))
+      try {
+        const result = await carService.list({
+          page: 1,
+          limit: 100,
+          search: searchQuery || undefined,
+        })
+        if (!cancelled) dispatch(setCars(result.items))
+      } catch (error) {
+        if (!cancelled) {
+          toast({
+            title: 'Failed to load cars',
+            description:
+              error instanceof ApiError ? error.message : 'Please try again.',
+            variant: 'destructive',
+          })
+        }
+      } finally {
+        if (!cancelled) dispatch(setLoading(false))
+      }
+    }
+    void load()
+    return () => {
+      cancelled = true
+    }
+  }, [dispatch, searchQuery])
 
   // Sync URL state with Redux filters
   useEffect(() => {
@@ -97,22 +131,22 @@ export default function CarList() {
 
     setIsDeleting(true)
     try {
-      // Simulate API call delay if needed
-      await new Promise((resolve) => setTimeout(resolve, 500))
-      
+      await carService.remove(carToDelete.id)
       dispatch(deleteCar(carToDelete.id))
       toast({
         variant: 'success',
         title: 'Car Deleted',
         description: `${carToDelete.name} has been deleted successfully.`,
       })
-      
       setIsConfirmOpen(false)
       setCarToDelete(null)
     } catch (error) {
       toast({
         title: 'Error',
-        description: 'Failed to delete car. Please try again.',
+        description:
+          error instanceof ApiError
+            ? error.message
+            : 'Failed to delete car. Please try again.',
         variant: 'destructive',
       })
     } finally {

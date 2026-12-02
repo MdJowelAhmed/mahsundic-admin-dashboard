@@ -2,50 +2,6 @@ import { createSlice, PayloadAction } from '@reduxjs/toolkit'
 import type { FAQ, FAQFilters, PaginationState } from '@/types'
 import { DEFAULT_PAGINATION } from '@/utils/constants'
 
-// Mock data for demonstration
-const mockFAQs: FAQ[] = [
-  {
-    id: '1',
-    question: 'How do I rent a car?',
-    answer: 'You can rent a car by browsing our available vehicles, selecting your preferred dates, and completing the booking process online.',
-    position: 'top-left',
-    createdAt: '2024-01-15T10:30:00Z',
-    updatedAt: '2024-01-15T10:30:00Z',
-  },
-  {
-    id: '2',
-    question: 'What documents do I need?',
-    answer: 'You need a valid driver\'s license, credit card, and proof of insurance. International drivers may need an IDP.',
-    position: 'top-right',
-    createdAt: '2024-01-16T11:30:00Z',
-    updatedAt: '2024-01-16T11:30:00Z',
-  },
-  {
-    id: '3',
-    question: 'Can I cancel my booking?',
-    answer: 'Yes, you can cancel your booking up to 24 hours before the rental start time for a full refund.',
-    position: 'bottom-left',
-    createdAt: '2024-01-17T12:30:00Z',
-    updatedAt: '2024-01-17T12:30:00Z',
-  },
-  {
-    id: '4',
-    question: 'What is the minimum age to rent?',
-    answer: 'The minimum age to rent a car is 21 years old. Drivers under 25 may have additional fees.',
-    position: 'bottom-right',
-    createdAt: '2024-01-18T13:30:00Z',
-    updatedAt: '2024-01-18T13:30:00Z',
-  },
-  {
-    id: '5',
-    question: 'Do you offer insurance?',
-    answer: 'Yes, we offer comprehensive insurance coverage options. You can add insurance during the booking process.',
-    position: 'top-left',
-    createdAt: '2024-01-19T14:30:00Z',
-    updatedAt: '2024-01-19T14:30:00Z',
-  },
-]
-
 interface FAQState {
   list: FAQ[]
   filteredList: FAQ[]
@@ -56,16 +12,14 @@ interface FAQState {
 }
 
 const initialState: FAQState = {
-  list: mockFAQs,
-  filteredList: mockFAQs,
+  list: [],
+  filteredList: [],
   filters: {
     search: '',
     position: 'all',
   },
   pagination: {
     ...DEFAULT_PAGINATION,
-    total: mockFAQs.length,
-    totalPages: Math.ceil(mockFAQs.length / DEFAULT_PAGINATION.limit),
   },
   isLoading: false,
   error: null,

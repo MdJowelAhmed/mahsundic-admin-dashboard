@@ -22,8 +22,10 @@ import { addCar, updateCar } from "@/redux/slices/carSlice";
 import { toast } from "@/utils/toast";
 import { carClassFilterOptions } from "@/pages/carlist/carData";
 import { PricingConfiguration } from "./components/PricingConfiguration";
-import type { Car, CarClass, PricingConfig, WeekendConfig } from "@/types";
+import type { PricingConfig, WeekendConfig } from "@/types";
 import { cn } from "@/utils/cn";
+import { carService } from "@/services";
+import { ApiError } from "@/lib/api/types";
 
 const pricingSchema = z.object({
   oneDay: z.number().min(0.01, "1 Day price is required"),
@@ -333,52 +335,65 @@ export default function AddCar() {
 
     setIsSubmitting(true);
 
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1000));
+    try {
+      const fuelTypeMap: Record<string, string> = {
+        Petrol: "petrol",
+        Diesel: "diesel",
+        Electric: "electric",
+        Hybrid: "hybrid",
+      };
+      const mileageMap: Record<string, number> = {
+        "Unlimited Mileage": 0,
+        "200km (per day limit)": 200,
+        "400km (per day limit)": 400,
+        "500km (per day limit)": 400,
+      };
 
-    const carData: Car = {
-      id: isEditMode && car ? car.id : Date.now().toString(),
-      name: data.name,
-      carNumber: data.carNumber,
-      description: `${data.name} - ${data.carClass}`,
-      image: imagePreviews[0] || car?.image || "",
-      images: imagePreviews,
-      doors: data.doors,
-      transmission: data.transmission,
-      seats: data.seats,
-      suitcases: data.suitcases,
-      location: data.location,
-      fuelPolicy: data.fuelPolicy,
-      kilometers: data.kilometers,
-      climate: data.climate,
-      fuelType: data.fuelType,
-      amount: pricing.oneDay, // Keep for backward compatibility
-      priceDuration: "Per Day", // Keep for backward compatibility
-      pricing: pricing,
-      weekend: weekend,
-      carClass: data.carClass as CarClass,
-      insuranceCoverage: insuranceContent,
-      termsConditions: termsContent,
-      createdAt: isEditMode && car ? car.createdAt : new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
+      const payload = {
+        name: data.name,
+        carClass: data.carClass,
+        doors: data.doors,
+        seats: data.seats,
+        suitcases: data.suitcases,
+        transmission: data.transmission,
+        airCondition: data.climate === "Automatic",
+        fuelPolicy: fuelTypeMap[String(data.fuelType || '')] || "petrol",
+        kilometers:
+          mileageMap[String(data.kilometers || '')] ||
+          Number(data.kilometers) ||
+          0,
+        pricePerDay: pricing.oneDay,
+        description: `${data.name} - ${data.carClass}`,
+        insurance: insuranceContent,
+        milegLimit: mileageMap[String(data.kilometers || '')] ?? 0,
+      };
 
-    if (isEditMode) {
-      dispatch(updateCar(carData));
+      if (isEditMode && car) {
+        const updated = await carService.update(car.id, payload, images);
+        if (updated) dispatch(updateCar(updated));
+        toast({
+          title: "Car Updated",
+          description: `${data.name} has been updated successfully.`,
+        });
+      } else {
+        const created = await carService.create(payload, images);
+        if (created) dispatch(addCar(created));
+        toast({
+          title: "Car Created",
+          description: `${data.name} has been created successfully.`,
+        });
+      }
+      navigate("/cars");
+    } catch (err) {
       toast({
-        title: "Car Updated",
-        description: `${data.name} has been updated successfully.`,
+        title: "Save failed",
+        description:
+          err instanceof ApiError ? err.message : "Unable to save car.",
+        variant: "destructive",
       });
-    } else {
-      dispatch(addCar(carData));
-      toast({
-        title: "Car Created",
-        description: `${data.name} has been created successfully.`,
-      });
+    } finally {
+      setIsSubmitting(false);
     }
-
-    setIsSubmitting(false);
-    navigate("/cars");
   };
 
   return (

@@ -449,6 +449,7 @@ export type TransactionStatus = 'Pending' | 'Completed' | 'Failed' | 'Cancelled'
 
 export interface Transaction {
   id: string
+  /** Motly display code, e.g. TXN-A1B2C3D4 */
   transactionId: string
   date: string
   userName: string
@@ -458,6 +459,10 @@ export interface Transaction {
   status: TransactionStatus
   paymentMethod?: string
   description?: string
+  /** Stripe Checkout Session (cs_…) — reference only, not a secret */
+  stripeSessionId?: string
+  stripePaymentIntentId?: string
+  offerId?: string
   businessId?: string // For role-based filtering
   businessName?: string // For display purposes
   createdAt: string

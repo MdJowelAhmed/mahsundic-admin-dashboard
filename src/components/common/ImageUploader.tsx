@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import { useDropzone, type FileRejection } from 'react-dropzone'
 import { Upload, X, Image as ImageIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -13,6 +13,8 @@ interface ImageUploaderProps {
   maxSize?: number
   acceptedTypes?: string[]
   error?: string
+  /** Compact square preview for logos/marks (object-contain). */
+  variant?: 'default' | 'logo'
 }
 
 export function ImageUploader({
@@ -22,11 +24,22 @@ export function ImageUploader({
   maxSize = MAX_IMAGE_SIZE,
   acceptedTypes = ACCEPTED_IMAGE_TYPES,
   error,
+  variant = 'default',
 }: ImageUploaderProps) {
-  const [preview, setPreview] = useState<string | null>(
+  const [preview, setPreview] = useState<string | null>(() =>
     typeof value === 'string' ? value : null
   )
   const [uploadError, setUploadError] = useState<string | null>(null)
+
+  useEffect(() => {
+    // undefined = parent is not syncing (e.g. local File preview in progress)
+    if (value === undefined) return
+    if (typeof value === 'string') {
+      setPreview(value || null)
+      return
+    }
+    setPreview(null)
+  }, [value])
 
   const onDrop = useCallback(
     (acceptedFiles: File[], fileRejections: FileRejection[]) => {
@@ -66,6 +79,7 @@ export function ImageUploader({
   }
 
   const displayError = error || uploadError
+  const isLogo = variant === 'logo'
 
   return (
     <div className={cn('space-y-2', className)}>
@@ -76,25 +90,36 @@ export function ImageUploader({
           'hover:border-primary/50 hover:bg-primary/5',
           isDragActive && 'border-primary bg-primary/10',
           displayError && 'border-destructive',
-          preview ? 'p-2' : 'p-8'
+          preview ? 'p-2' : isLogo ? 'p-6' : 'p-8'
         )}
       >
         <input {...getInputProps()} />
         {preview ? (
-          <div className="relative aspect-video rounded-lg overflow-hidden bg-muted">
+          <div
+            className={cn(
+              'relative mx-auto overflow-hidden rounded-lg bg-gray-50',
+              isLogo
+                ? 'flex h-28 w-full max-w-[200px] items-center justify-center'
+                : 'aspect-video bg-muted'
+            )}
+          >
             <img
               src={preview}
               alt="Preview"
-              className="w-full h-full object-cover"
+              className={cn(
+                isLogo
+                  ? 'max-h-full max-w-full object-contain p-2'
+                  : 'h-full w-full object-cover'
+              )}
             />
-            <div className="absolute inset-0 bg-black/40 opacity-0 hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+            <div className="absolute inset-0 flex items-center justify-center gap-2 bg-black/40 opacity-0 transition-opacity hover:opacity-100">
               <Button
                 type="button"
                 variant="secondary"
                 size="sm"
                 onClick={handleRemove}
               >
-                <X className="h-4 w-4 mr-1" />
+                <X className="mr-1 h-4 w-4" />
                 Remove
               </Button>
             </div>
@@ -103,7 +128,7 @@ export function ImageUploader({
           <div className="flex flex-col items-center gap-3 text-center">
             <div
               className={cn(
-                'p-4 rounded-full transition-colors',
+                'rounded-full p-4 transition-colors',
                 isDragActive ? 'bg-primary/20' : 'bg-muted'
               )}
             >
@@ -115,10 +140,14 @@ export function ImageUploader({
             </div>
             <div>
               <p className="text-sm font-medium">
-                {isDragActive ? 'Drop your image here' : 'Drag & drop or click to upload'}
+                {isDragActive
+                  ? 'Drop your image here'
+                  : isLogo
+                    ? 'Upload partner logo'
+                    : 'Drag & drop or click to upload'}
               </p>
-              <p className="text-xs text-muted-foreground mt-1">
-                Supported: JPG, PNG, WebP (max {formatFileSize(maxSize)})
+              <p className="mt-1 text-xs text-muted-foreground">
+                JPG or PNG (max {formatFileSize(maxSize)})
               </p>
             </div>
           </div>
@@ -130,13 +159,3 @@ export function ImageUploader({
     </div>
   )
 }
-
-
-
-
-
-
-
-
-
-

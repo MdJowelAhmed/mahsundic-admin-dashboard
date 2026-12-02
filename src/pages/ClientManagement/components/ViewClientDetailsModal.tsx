@@ -31,7 +31,7 @@ export function ViewClientDetailsModal({
       onClose={onClose}
       title="Client Details"
       size="lg"
-      className="max-w-2xl bg-white"
+      className="max-w-2xl w-[calc(100%-1.5rem)] bg-white"
     >
       <div className="space-y-6">
         {/* Client Profile Section */}
@@ -64,9 +64,11 @@ export function ViewClientDetailsModal({
                   <div className="h-12 w-12 rounded-lg bg-blue-100 flex items-center justify-center flex-shrink-0">
                     <Mail className="h-6 w-6 text-blue-600" />
                   </div>
-                  <div className="flex-1">
+                  <div className="flex-1 min-w-0">
                     <p className="text-xs text-gray-500 mb-1">Email Address</p>
-                    <p className="font-medium text-gray-900">{client.email}</p>
+                    <p className="font-medium text-gray-900 break-all">
+                      {client.email || 'N/A'}
+                    </p>
                   </div>
                 </div>
 
@@ -75,9 +77,11 @@ export function ViewClientDetailsModal({
                   <div className="h-12 w-12 rounded-lg bg-green-100 flex items-center justify-center flex-shrink-0">
                     <Phone className="h-6 w-6 text-green-600" />
                   </div>
-                  <div className="flex-1">
+                  <div className="flex-1 min-w-0">
                     <p className="text-xs text-gray-500 mb-1">Phone Number</p>
-                    <p className="font-medium text-gray-900">{client.phone}</p>
+                    <p className="font-medium text-gray-900 break-words">
+                      {client.phone || 'N/A'}
+                    </p>
                   </div>
                 </div>
 

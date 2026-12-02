@@ -1,0 +1,7 @@
+export { authService } from './auth.service'
+export { userService } from './user.service'
+export { faqService } from './faq.service'
+export { ruleService } from './rule.service'
+export { adminService } from './admin.service'
+export { carService } from './car.service'
+export { contactService } from './contact.service'

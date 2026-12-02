@@ -1,9 +1,26 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { motion } from 'framer-motion'
 import {  RefreshCw, Calendar, CheckCircle } from 'lucide-react'
-import { carBookingsData } from './dashboardData'
 
-export function RecentActivityCard() {
+type RecentBookingRow = {
+    id: string
+    startDate: string
+    endDate: string
+    clientName: string
+    carModel: string
+    plan: string
+    payment: string
+    status: string
+    licensePlate?: string
+    paymentStatus?: string
+}
+
+export function RecentActivityCard({
+    bookings = [],
+}: {
+    bookings?: RecentBookingRow[]
+}) {
+    const carBookingsData = bookings
     return (
         <motion.div
             initial={{ opacity: 0, y: 20 }}

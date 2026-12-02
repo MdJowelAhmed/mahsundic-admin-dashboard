@@ -9,6 +9,9 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { cn } from '@/utils/cn'
 import { motion, AnimatePresence } from 'framer-motion'
+import { authService } from '@/services'
+import { tokenStore } from '@/lib/api/client'
+import { ApiError } from '@/lib/api/types'
 
 const resetPasswordSchema = z.object({
   password: z
@@ -31,6 +34,7 @@ export default function ResetPassword() {
   const [isSuccess, setIsSuccess] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
+  const [error, setError] = useState('')
 
   const {
     register,
@@ -52,14 +56,22 @@ export default function ResetPassword() {
 
   const onSubmit = async (data: ResetPasswordFormData) => {
     setIsLoading(true)
+    setError('')
 
     try {
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 1500))
-      console.log('Reset password:', data)
+      if (!tokenStore.getReset()) {
+        setError('Reset session expired. Please request a new OTP.')
+        return
+      }
+      await authService.resetPassword(data.password, data.confirmPassword)
+      tokenStore.clearReset()
       setIsSuccess(true)
-    } catch {
-      // Handle error
+    } catch (err) {
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : 'Unable to reset password. Please try again.'
+      )
     } finally {
       setIsLoading(false)
     }
@@ -100,6 +112,11 @@ export default function ResetPassword() {
             </div>
 
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+              {error && (
+                <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-sm">
+                  {error}
+                </div>
+              )}
               <div className="space-y-2">
                 <Label htmlFor="password">New Password</Label>
                 <div className="relative">

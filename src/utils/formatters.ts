@@ -1,11 +1,31 @@
 import { format, formatDistanceToNow, parseISO } from 'date-fns'
 
-export function formatDate(date: string | Date, formatStr = 'MMM dd, yyyy'): string {
-  const dateObj = typeof date === 'string' ? parseISO(date) : date
-  return format(dateObj, formatStr)
+function toValidDate(date: string | Date | null | undefined): Date | null {
+  if (!date) return null
+  const dateObj =
+    typeof date === 'string'
+      ? date.includes('T') || /^\d{4}-\d{2}-\d{2}/.test(date)
+        ? parseISO(date)
+        : new Date(date)
+      : date
+  if (!(dateObj instanceof Date) || Number.isNaN(dateObj.getTime())) return null
+  return dateObj
 }
 
-export function formatDateTime(date: string | Date): string {
+export function formatDate(
+  date: string | Date | null | undefined,
+  formatStr = 'MMM dd, yyyy'
+): string {
+  const dateObj = toValidDate(date)
+  if (!dateObj) return '—'
+  try {
+    return format(dateObj, formatStr)
+  } catch {
+    return '—'
+  }
+}
+
+export function formatDateTime(date: string | Date | null | undefined): string {
   return formatDate(date, 'MMM dd, yyyy HH:mm')
 }
 
@@ -14,11 +34,16 @@ export function formatRelativeTime(date: string | Date): string {
   return formatDistanceToNow(dateObj, { addSuffix: true })
 }
 
-export function formatCurrency(amount: number, currency = 'USD'): string {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency,
-  }).format(amount)
+export function formatCurrency(amount: number, currency = 'EUR'): string {
+  const code = (currency || 'EUR').toUpperCase()
+  try {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: code,
+    }).format(amount)
+  } catch {
+    return `${code} ${amount.toFixed(2)}`
+  }
 }
 
 export function formatNumber(num: number): string {

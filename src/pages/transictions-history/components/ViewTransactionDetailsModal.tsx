@@ -1,16 +1,64 @@
-import { CreditCard, Calendar, User, Mail, DollarSign, FileText, CheckCircle, XCircle, Clock, AlertCircle } from 'lucide-react'
+import type { ReactNode } from 'react'
+import {
+  CreditCard,
+  Calendar,
+  User,
+  Mail,
+  DollarSign,
+  FileText,
+  CheckCircle,
+  XCircle,
+  Clock,
+  AlertCircle,
+} from 'lucide-react'
 import { ModalWrapper } from '@/components/common'
 import { Button } from '@/components/ui/button'
-import { Separator } from '@/components/ui/separator'
-import { Card, CardContent } from '@/components/ui/card'
 import type { Transaction } from '@/types'
 import { cn } from '@/utils/cn'
-import { formatDate, formatDateTime } from '@/utils/formatters'
+import { formatCurrency, formatDate, formatDateTime } from '@/utils/formatters'
 
 interface ViewTransactionDetailsModalProps {
   open: boolean
   onClose: () => void
   transaction: Transaction | null
+}
+
+function DetailRow({
+  icon,
+  iconClass,
+  label,
+  value,
+  mono,
+}: {
+  icon: ReactNode
+  iconClass: string
+  label: string
+  value: ReactNode
+  mono?: boolean
+}) {
+  return (
+    <div className="flex items-start gap-3 rounded-lg border border-gray-200 bg-white p-3.5 min-w-0">
+      <div
+        className={cn(
+          'h-10 w-10 rounded-lg flex items-center justify-center flex-shrink-0',
+          iconClass
+        )}
+      >
+        {icon}
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="text-xs text-gray-500 mb-0.5">{label}</p>
+        <p
+          className={cn(
+            'text-sm font-medium text-gray-900 break-all',
+            mono && 'font-mono text-xs leading-relaxed'
+          )}
+        >
+          {value || '—'}
+        </p>
+      </div>
+    </div>
+  )
 }
 
 export function ViewTransactionDetailsModal({
@@ -23,15 +71,15 @@ export function ViewTransactionDetailsModal({
   const getStatusIcon = () => {
     switch (transaction.status) {
       case 'Completed':
-        return <CheckCircle className="h-5 w-5 text-green-600" />
+        return <CheckCircle className="h-4 w-4 text-green-600" />
       case 'Pending':
-        return <Clock className="h-5 w-5 text-orange-600" />
+        return <Clock className="h-4 w-4 text-orange-600" />
       case 'Failed':
-        return <XCircle className="h-5 w-5 text-red-600" />
+        return <XCircle className="h-4 w-4 text-red-600" />
       case 'Cancelled':
-        return <AlertCircle className="h-5 w-5 text-gray-600" />
+        return <AlertCircle className="h-4 w-4 text-gray-600" />
       default:
-        return <Clock className="h-5 w-5 text-gray-600" />
+        return <Clock className="h-4 w-4 text-gray-600" />
     }
   }
 
@@ -43,25 +91,25 @@ export function ViewTransactionDetailsModal({
       size="lg"
       className="max-w-2xl bg-white"
     >
-      <div className="space-y-6">
-        {/* Transaction Header */}
-        <div className="flex flex-col items-center text-center pb-6 border-b">
-          <div className="h-16 w-16 rounded-full bg-blue-100 flex items-center justify-center mb-4">
-            <CreditCard className="h-8 w-8 text-blue-600" />
+      <div className="flex flex-col gap-5 pb-1">
+        <div className="flex flex-col items-center text-center pb-4 border-b border-gray-100">
+          <div className="h-14 w-14 rounded-full bg-blue-100 flex items-center justify-center mb-3">
+            <CreditCard className="h-7 w-7 text-blue-600" />
           </div>
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">
+          <h2 className="text-xl font-bold text-gray-900 mb-1">
             {transaction.transactionId}
           </h2>
+          <p className="text-xs text-gray-500 mb-2">Motly transaction</p>
           <div
             className={cn(
-              'inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium',
+              'inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium',
               transaction.status === 'Completed'
                 ? 'bg-green-100 text-green-800'
                 : transaction.status === 'Pending'
-                ? 'bg-orange-100 text-orange-800'
-                : transaction.status === 'Failed'
-                ? 'bg-red-100 text-red-800'
-                : 'bg-gray-100 text-gray-800'
+                  ? 'bg-orange-100 text-orange-800'
+                  : transaction.status === 'Failed'
+                    ? 'bg-red-100 text-red-800'
+                    : 'bg-gray-100 text-gray-800'
             )}
           >
             {getStatusIcon()}
@@ -69,191 +117,104 @@ export function ViewTransactionDetailsModal({
           </div>
         </div>
 
-        {/* Transaction Information */}
-        <div>
-          <h3 className="text-lg font-semibold mb-4 text-gray-900">
+        <section>
+          <h3 className="text-sm font-semibold mb-3 text-gray-900">
             Transaction Information
           </h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* Transaction ID */}
-            <Card className="border border-gray-200">
-              <CardContent className="p-4">
-                <div className="flex items-center gap-4">
-                  <div className="h-12 w-12 rounded-lg bg-blue-100 flex items-center justify-center flex-shrink-0">
-                    <FileText className="h-6 w-6 text-blue-600" />
-                  </div>
-                  <div className="flex-1">
-                    <p className="text-xs text-gray-500 mb-1">Transaction ID</p>
-                    <p className="font-medium text-gray-900">
-                      {transaction.transactionId}
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Amount */}
-            <Card className="border border-gray-200">
-              <CardContent className="p-4">
-                <div className="flex items-center gap-4">
-                  <div className="h-12 w-12 rounded-lg bg-green-100 flex items-center justify-center flex-shrink-0">
-                    <DollarSign className="h-6 w-6 text-green-600" />
-                  </div>
-                  <div className="flex-1">
-                    <p className="text-xs text-gray-500 mb-1">Amount</p>
-                    <p className="font-medium text-gray-900">
-                      {transaction.currency || '€'}{transaction.amount}
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Date */}
-            <Card className="border border-gray-200">
-              <CardContent className="p-4">
-                <div className="flex items-center gap-4">
-                  <div className="h-12 w-12 rounded-lg bg-purple-100 flex items-center justify-center flex-shrink-0">
-                    <Calendar className="h-6 w-6 text-purple-600" />
-                  </div>
-                  <div className="flex-1">
-                    <p className="text-xs text-gray-500 mb-1">Transaction Date</p>
-                    <p className="font-medium text-gray-900">
-                      {formatDate(transaction.date, 'dd MMM yyyy')}
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Payment Method */}
-            <Card className="border border-gray-200">
-              <CardContent className="p-4">
-                <div className="flex items-center gap-4">
-                  <div className="h-12 w-12 rounded-lg bg-orange-100 flex items-center justify-center flex-shrink-0">
-                    <CreditCard className="h-6 w-6 text-orange-600" />
-                  </div>
-                  <div className="flex-1">
-                    <p className="text-xs text-gray-500 mb-1">Payment Method</p>
-                    <p className="font-medium text-gray-900">
-                      {transaction.paymentMethod || 'N/A'}
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <DetailRow
+              icon={<FileText className="h-5 w-5 text-blue-600" />}
+              iconClass="bg-blue-100"
+              label="Transaction ID"
+              value={transaction.transactionId}
+            />
+            <DetailRow
+              icon={<DollarSign className="h-5 w-5 text-green-600" />}
+              iconClass="bg-green-100"
+              label="Amount"
+              value={formatCurrency(
+                Number(transaction.amount) || 0,
+                transaction.currency || 'EUR'
+              )}
+            />
+            <DetailRow
+              icon={<Calendar className="h-5 w-5 text-purple-600" />}
+              iconClass="bg-purple-100"
+              label="Transaction Date"
+              value={formatDate(transaction.date, 'dd MMM yyyy')}
+            />
+            <DetailRow
+              icon={<CreditCard className="h-5 w-5 text-orange-600" />}
+              iconClass="bg-orange-100"
+              label="Payment Method"
+              value={transaction.paymentMethod || 'N/A'}
+            />
+            {transaction.stripeSessionId ? (
+              <DetailRow
+                icon={<FileText className="h-5 w-5 text-gray-600" />}
+                iconClass="bg-gray-100"
+                label="Stripe session (reference)"
+                value={transaction.stripeSessionId}
+                mono
+              />
+            ) : null}
           </div>
-        </div>
+        </section>
 
-        <Separator />
-
-        {/* User Information */}
-        <div>
-          <h3 className="text-lg font-semibold mb-4 text-gray-900">
+        <section>
+          <h3 className="text-sm font-semibold mb-3 text-gray-900">
             User Information
           </h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* User Name */}
-            <Card className="border border-gray-200">
-              <CardContent className="p-4">
-                <div className="flex items-center gap-4">
-                  <div className="h-12 w-12 rounded-lg bg-pink-100 flex items-center justify-center flex-shrink-0">
-                    <User className="h-6 w-6 text-pink-600" />
-                  </div>
-                  <div className="flex-1">
-                    <p className="text-xs text-gray-500 mb-1">User Name</p>
-                    <p className="font-medium text-gray-900">
-                      {transaction.userName}
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Email */}
-            <Card className="border border-gray-200">
-              <CardContent className="p-4">
-                <div className="flex items-center gap-4">
-                  <div className="h-12 w-12 rounded-lg bg-indigo-100 flex items-center justify-center flex-shrink-0">
-                    <Mail className="h-6 w-6 text-indigo-600" />
-                  </div>
-                  <div className="flex-1">
-                    <p className="text-xs text-gray-500 mb-1">Email Address</p>
-                    <p className="font-medium text-gray-900">
-                      {transaction.email}
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <DetailRow
+              icon={<User className="h-5 w-5 text-pink-600" />}
+              iconClass="bg-pink-100"
+              label="User Name"
+              value={transaction.userName}
+            />
+            <DetailRow
+              icon={<Mail className="h-5 w-5 text-indigo-600" />}
+              iconClass="bg-indigo-100"
+              label="Email Address"
+              value={transaction.email}
+            />
           </div>
-        </div>
+        </section>
 
-        {/* Description */}
-        {transaction.description && (
-          <>
-            <Separator />
-            <div>
-              <h3 className="text-lg font-semibold mb-4 text-gray-900">
-                Description
-              </h3>
-              <Card className="border border-gray-200">
-                <CardContent className="p-4">
-                  <p className="text-sm text-gray-700">
-                    {transaction.description}
-                  </p>
-                </CardContent>
-              </Card>
+        {transaction.description ? (
+          <section>
+            <h3 className="text-sm font-semibold mb-3 text-gray-900">
+              Description
+            </h3>
+            <div className="rounded-lg border border-gray-200 bg-white p-3.5">
+              <p className="text-sm text-gray-700 break-words whitespace-pre-wrap">
+                {transaction.description}
+              </p>
             </div>
-          </>
-        )}
+          </section>
+        ) : null}
 
-        <Separator />
-
-        {/* Timestamps */}
-        <div>
-          <h3 className="text-lg font-semibold mb-4 text-gray-900">
+        <section>
+          <h3 className="text-sm font-semibold mb-3 text-gray-900">
             Timestamps
           </h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* Created At */}
-            <Card className="border border-gray-200">
-              <CardContent className="p-4">
-                <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-lg bg-gray-100 flex items-center justify-center">
-                    <Calendar className="h-5 w-5 text-gray-600" />
-                  </div>
-                  <div>
-                    <p className="text-xs text-gray-500 mb-1">Created At</p>
-                    <p className="font-medium text-gray-900">
-                      {formatDateTime(transaction.createdAt)}
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Updated At */}
-            <Card className="border border-gray-200">
-              <CardContent className="p-4">
-                <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-lg bg-gray-100 flex items-center justify-center">
-                    <Calendar className="h-5 w-5 text-gray-600" />
-                  </div>
-                  <div>
-                    <p className="text-xs text-gray-500 mb-1">Last Updated</p>
-                    <p className="font-medium text-gray-900">
-                      {formatDateTime(transaction.updatedAt)}
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <DetailRow
+              icon={<Calendar className="h-5 w-5 text-gray-600" />}
+              iconClass="bg-gray-100"
+              label="Created At"
+              value={formatDateTime(transaction.createdAt)}
+            />
+            <DetailRow
+              icon={<Calendar className="h-5 w-5 text-gray-600" />}
+              iconClass="bg-gray-100"
+              label="Last Updated"
+              value={formatDateTime(transaction.updatedAt)}
+            />
           </div>
-        </div>
+        </section>
 
-        {/* Close Button */}
-        <div className="flex justify-end pt-4 border-t">
+        <div className="sticky bottom-0 -mx-1 flex justify-end border-t border-gray-100 bg-white pt-4">
           <Button
             onClick={onClose}
             className="bg-green-600 hover:bg-green-700 text-white"
@@ -265,4 +226,3 @@ export function ViewTransactionDetailsModal({
     </ModalWrapper>
   )
 }
-

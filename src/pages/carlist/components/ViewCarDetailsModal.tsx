@@ -62,8 +62,11 @@ export function ViewCarDetailsModal({ open, onClose, car }: ViewCarDetailsModalP
             </div>
             {/* Car Name */}
             <h2 className="text-2xl font-bold text-gray-900">{car.name}</h2>
+            <p className="text-sm font-medium text-gray-700">{car.carClass}</p>
             {/* Description */}
-            <p className="text-sm text-gray-600">{car.description}</p>
+            {car.description ? (
+              <p className="text-sm text-gray-600">{car.description}</p>
+            ) : null}
           </div>
         </div>
 
@@ -225,8 +228,8 @@ export function ViewCarDetailsModal({ open, onClose, car }: ViewCarDetailsModalP
 
         {/* Fuel Policy and Kilometers */}
         <div className="grid grid-cols-2 gap-6">
-          {/* Fuel Policy */}
-          {car.fuelPolicy && (
+          {/* Fuel */}
+          {(car.fuelType || car.fuelPolicy) && (
             <div className="border border-gray-200 rounded-lg">
               <div className="p-4">
                 <div className="flex items-start gap-4">
@@ -234,10 +237,9 @@ export function ViewCarDetailsModal({ open, onClose, car }: ViewCarDetailsModalP
                     <Fuel className="h-6 w-6 text-green-600" />
                   </div>
                   <div className="flex-1">
-                    <h4 className="font-semibold text-gray-900 mb-1">Fuel Policy</h4>
-                    <p className="text-sm font-medium text-gray-700 mb-2">{car.fuelPolicy}</p>
-                    <p className="text-xs text-gray-500">
-                      You can return your rental car with the same fuel level as when you picked it up.
+                    <h4 className="font-semibold text-gray-900 mb-1">Fuel</h4>
+                    <p className="text-sm font-medium text-gray-700 mb-2">
+                      {car.fuelType || car.fuelPolicy}
                     </p>
                   </div>
                 </div>

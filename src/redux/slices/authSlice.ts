@@ -21,10 +21,32 @@ interface AuthState {
   verificationEmail: string | null
 }
 
+function readStoredUser(): User | null {
+  try {
+    const raw = localStorage.getItem('user')
+    if (!raw) return null
+    return JSON.parse(raw) as User
+  } catch {
+    return null
+  }
+}
+
+function readStoredAuth(): Pick<AuthState, 'user' | 'token' | 'isAuthenticated'> {
+  const token = localStorage.getItem('token')
+  const user = readStoredUser()
+  // Token alone is not enough — without user, role guards bounce to /auth then /dashboard.
+  if (token && user) {
+    return { token, user, isAuthenticated: true }
+  }
+  return { token: null, user: null, isAuthenticated: false }
+}
+
+const storedAuth = readStoredAuth()
+
 const initialState: AuthState = {
-  user: null,
-  token: localStorage.getItem('token'),
-  isAuthenticated: !!localStorage.getItem('token'),
+  user: storedAuth.user,
+  token: storedAuth.token,
+  isAuthenticated: storedAuth.isAuthenticated,
   isLoading: false,
   error: null,
   passwordResetEmail: null,
@@ -58,7 +80,9 @@ const authSlice = createSlice({
       state.isAuthenticated = false
       state.error = null
       localStorage.removeItem('token')
+      localStorage.removeItem('refreshToken')
       localStorage.removeItem('user')
+      sessionStorage.removeItem('resetToken')
     },
     setPasswordResetEmail: (state, action: PayloadAction<string>) => {
       state.passwordResetEmail = action.payload
@@ -73,16 +97,13 @@ const authSlice = createSlice({
       state.isLoading = action.payload
     },
     loadUserFromStorage: (state) => {
-      const token = localStorage.getItem('token')
-      const userStr = localStorage.getItem('user')
-      if (token && userStr) {
-        try {
-          state.user = JSON.parse(userStr)
-          state.token = token
-          state.isAuthenticated = true
-        } catch {
-          state.isAuthenticated = false
-        }
+      const next = readStoredAuth()
+      state.user = next.user
+      state.token = next.token
+      state.isAuthenticated = next.isAuthenticated
+      if (!next.isAuthenticated) {
+        localStorage.removeItem('token')
+        localStorage.removeItem('user')
       }
     },
   },

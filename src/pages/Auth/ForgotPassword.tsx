@@ -11,6 +11,8 @@ import { useAppDispatch } from '@/redux/hooks'
 import { setPasswordResetEmail } from '@/redux/slices/authSlice'
 import { cn } from '@/utils/cn'
 import { motion, AnimatePresence } from 'framer-motion'
+import { authService } from '@/services'
+import { ApiError } from '@/lib/api/types'
 
 const forgotPasswordSchema = z.object({
   email: z.string().email('Please enter a valid email'),
@@ -24,6 +26,7 @@ export default function ForgotPassword() {
   const [isLoading, setIsLoading] = useState(false)
   const [isSuccess, setIsSuccess] = useState(false)
   const [submittedEmail, setSubmittedEmail] = useState('')
+  const [error, setError] = useState('')
 
   const {
     register,
@@ -35,16 +38,19 @@ export default function ForgotPassword() {
 
   const onSubmit = async (data: ForgotPasswordFormData) => {
     setIsLoading(true)
+    setError('')
 
     try {
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 1500))
-
+      await authService.forgotPassword(data.email)
       dispatch(setPasswordResetEmail(data.email))
       setSubmittedEmail(data.email)
       setIsSuccess(true)
-    } catch {
-      // Handle error
+    } catch (err) {
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : 'Unable to send OTP. Please try again.'
+      )
     } finally {
       setIsLoading(false)
     }
@@ -89,6 +95,12 @@ export default function ForgotPassword() {
             </div>
 
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+              {error && (
+                <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-sm">
+                  {error}
+                </div>
+              )}
+
               <div className="space-y-2">
                 <Label htmlFor="email">Email</Label>
                 <div className="relative">
