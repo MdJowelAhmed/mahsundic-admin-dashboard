@@ -10,6 +10,8 @@ import { Label } from '@/components/ui/label'
 import { toast } from '@/utils/toast'
 import { cn } from '@/utils/cn'
 import { motion } from 'framer-motion'
+import { authService } from '@/services'
+import { ApiError } from '@/lib/api/types'
 
 const passwordSchema = z.object({
   currentPassword: z.string().min(1, 'Current password is required'),
@@ -101,19 +103,28 @@ export default function ChangePassword() {
 
   const onSubmit = async (data: PasswordFormData) => {
     setIsSubmitting(true)
-    
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1500))
-    
-    console.log('Password change:', data)
-    
-    toast({
-      title: 'Password Changed',
-      description: 'Your password has been changed successfully.',
-    })
-    
-    reset()
-    setIsSubmitting(false)
+    try {
+      await authService.changePassword(
+        data.currentPassword,
+        data.newPassword,
+        data.confirmPassword
+      )
+      toast({
+        title: 'Password Changed',
+        description: 'Your password has been changed successfully.',
+      })
+      reset()
+    } catch (err) {
+      toast({
+        title: 'Change failed',
+        description:
+          err instanceof ApiError
+            ? err.message
+            : 'Unable to change password.',
+      })
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (

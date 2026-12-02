@@ -13,6 +13,8 @@ import { addFAQ, updateFAQ } from '@/redux/slices/faqSlice'
 import { toast } from '@/utils/toast'
 import type { FAQ, FAQPosition } from '@/types'
 import { cn } from '@/utils/cn'
+import { faqService } from '@/services'
+import { ApiError } from '@/lib/api/types'
 
 const faqSchema = z.object({
   question: z.string().min(5, 'Question must be at least 5 characters'),
@@ -81,34 +83,46 @@ export function AddEditFAQModal({ open, onClose, faq }: AddEditFAQModalProps) {
   const onSubmit = async (data: FAQFormData) => {
     setIsSubmitting(true)
 
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1000))
-
-    const faqData: FAQ = {
-      id: isEditMode && faq ? faq.id : Date.now().toString(),
-      question: data.question,
-      answer: data.answer,
-      position: data.position,
-      createdAt: isEditMode && faq ? faq.createdAt : new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    }
-
-    if (isEditMode) {
-      dispatch(updateFAQ(faqData))
+    try {
+      if (isEditMode && faq) {
+        const updated = await faqService.update(
+          faq.id,
+          data.question,
+          data.answer
+        )
+        dispatch(
+          updateFAQ({
+            ...updated,
+            position: data.position,
+          })
+        )
+        toast({
+          title: 'FAQ Updated',
+          description: 'FAQ has been updated successfully.',
+        })
+      } else {
+        const created = await faqService.create(data.question, data.answer)
+        dispatch(
+          addFAQ({
+            ...created,
+            position: data.position,
+          })
+        )
+        toast({
+          title: 'FAQ Created',
+          description: 'FAQ has been created successfully.',
+        })
+      }
+      onClose()
+    } catch (err) {
       toast({
-        title: 'FAQ Updated',
-        description: 'FAQ has been updated successfully.',
+        title: 'Save failed',
+        description:
+          err instanceof ApiError ? err.message : 'Unable to save FAQ.',
       })
-    } else {
-      dispatch(addFAQ(faqData))
-      toast({
-        title: 'FAQ Created',
-        description: 'FAQ has been created successfully.',
-      })
+    } finally {
+      setIsSubmitting(false)
     }
-
-    setIsSubmitting(false)
-    onClose()
   }
 
   return (

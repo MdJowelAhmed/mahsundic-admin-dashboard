@@ -11,10 +11,20 @@ import { AddEditFAQModal } from './components/AddEditFAQModal'
 import { DeleteFAQModal } from './components/DeleteFAQModal'
 import { FAQFilterDropdown } from './components/FAQFilterDropdown'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
-import { setFilters, setPage, setLimit, deleteFAQ } from '@/redux/slices/faqSlice'
+import {
+  setFilters,
+  setPage,
+  setLimit,
+  deleteFAQ,
+  setFAQs,
+  setLoading,
+  setError,
+} from '@/redux/slices/faqSlice'
 import { useUrlString, useUrlNumber } from '@/hooks/useUrlState'
 import { toast } from '@/utils/toast'
 import type { FAQ, FAQPosition } from '@/types'
+import { faqService } from '@/services'
+import { ApiError } from '@/lib/api/types'
 
 const FAQ = () => {
   const dispatch = useAppDispatch()
@@ -32,7 +42,34 @@ const FAQ = () => {
   const [itemsPerPage, setItemsPerPage] = useUrlNumber('limit', 10)
 
   // Redux state
-  const { filteredList, pagination } = useAppSelector((state) => state.faqs)
+  const { filteredList, pagination, isLoading } = useAppSelector(
+    (state) => state.faqs
+  )
+
+  useEffect(() => {
+    let cancelled = false
+    const load = async () => {
+      dispatch(setLoading(true))
+      dispatch(setError(null))
+      try {
+        const list = await faqService.list()
+        if (!cancelled) dispatch(setFAQs(list))
+      } catch (err) {
+        if (!cancelled) {
+          const message =
+            err instanceof ApiError ? err.message : 'Failed to load FAQs'
+          dispatch(setError(message))
+          toast({ title: 'FAQ load failed', description: message })
+        }
+      } finally {
+        if (!cancelled) dispatch(setLoading(false))
+      }
+    }
+    void load()
+    return () => {
+      cancelled = true
+    }
+  }, [dispatch])
 
   // Sync URL state with Redux filters
   useEffect(() => {
@@ -76,14 +113,22 @@ const FAQ = () => {
     setIsDeleteModalOpen(true)
   }
 
-  const handleConfirmDelete = () => {
-    if (selectedFAQ) {
+  const handleConfirmDelete = async () => {
+    if (!selectedFAQ) return
+    try {
+      await faqService.remove(selectedFAQ.id)
       dispatch(deleteFAQ(selectedFAQ.id))
       toast({
         title: 'FAQ Deleted',
         description: 'FAQ has been deleted successfully.',
       })
       setSelectedFAQ(null)
+    } catch (err) {
+      toast({
+        title: 'Delete failed',
+        description:
+          err instanceof ApiError ? err.message : 'Unable to delete FAQ.',
+      })
     }
   }
 
@@ -142,12 +187,19 @@ const FAQ = () => {
         </CardHeader>
 
         <CardContent className="p-0">
+          {isLoading && (
+            <p className="px-6 py-8 text-sm text-muted-foreground">
+              Loading FAQs…
+            </p>
+          )}
           {/* Table */}
-          <FAQTable
-            faqs={paginatedData}
-            onEdit={handleEdit}
-            onDelete={handleDelete}
-          />
+          {!isLoading && (
+            <FAQTable
+              faqs={paginatedData}
+              onEdit={handleEdit}
+              onDelete={handleDelete}
+            />
+          )}
 
           {/* Pagination */}
           <div className="px-6 py-4 border-t border-gray-100">

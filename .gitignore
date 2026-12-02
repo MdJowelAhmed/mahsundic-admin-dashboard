@@ -35,3 +35,11 @@ coverage
 
 
 .cursor/
+
+# Markdown docs
+*.md
+README.md
+# build artifacts
+*.tsbuildinfo
+vite.config.d.ts
+vite.config.js

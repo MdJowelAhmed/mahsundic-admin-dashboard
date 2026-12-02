@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button'
 import { Eye } from 'lucide-react'
 import { cn } from '@/utils/cn'
 import type { Transaction } from '@/types'
-import { formatDate } from '@/utils/formatters'
+import { formatCurrency, formatDate } from '@/utils/formatters'
 
 interface TransactionTableProps {
   transactions: Transaction[]
@@ -81,7 +81,10 @@ export function TransactionTable({
                 {/* Amount Column */}
                 <td className="px-6 py-4">
                   <span className="text-sm font-semibold text-slate-800">
-                    {transaction.currency || '€'}{transaction.amount}
+                    {formatCurrency(
+                      Number(transaction.amount) || 0,
+                      transaction.currency || 'EUR'
+                    )}
                   </span>
                 </td>
 

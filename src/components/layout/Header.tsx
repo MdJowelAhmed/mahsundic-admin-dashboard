@@ -21,8 +21,11 @@ const routeTitles: Record<string, string> = {
   '/booking-management': 'Booking Management',
   '/calender': 'Calendar',
   '/transactions-history': 'Transactions History',
+  '/clients': 'Client Management',
   '/client-management': 'Client Management',
+  '/contact-messages': 'Contact Messages',
   '/agency-management': 'Agency Management',
+  '/partners': 'Trusted Partners',
   '/users': 'User Management',
   '/products': 'Product Management',
   '/categories': 'Category Management',
@@ -60,7 +63,9 @@ export function Header() {
             <Menu className="h-5 w-5" />
           </Button>
           <div>
-            <h1 className="text-xl font-semibold text-accent">{pageTitle}</h1>
+            <h1 className="text-base sm:text-xl font-semibold text-accent truncate max-w-[50vw] sm:max-w-none">
+              {pageTitle}
+            </h1>
             <p className="text-sm text-accent hidden sm:block">
               Welcome back, {user?.firstName || 'Admin'}
             </p>

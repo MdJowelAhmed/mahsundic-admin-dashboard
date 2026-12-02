@@ -31,11 +31,15 @@ import {
   setPage,
   setLimit,
   updateBookingStatus,
+  setBookings,
+  setLoading,
 } from "@/redux/slices/bookingSlice";
 import { SearchInput } from "@/components/common/SearchInput";
 import { Pagination } from "@/components/common/Pagination";
 import { toast } from '@/utils/toast'
 import type { BookingStatus, Booking } from "@/types";
+import { adminService } from "@/services";
+import { ApiError } from "@/lib/api/types";
 
 interface BookingTableProps {
   onAddBooking: () => void;
@@ -55,6 +59,40 @@ export function BookingTable({ onAddBooking, onViewDetails }: BookingTableProps)
   const { filteredList, pagination } = useAppSelector(
     (state) => state.bookings
   );
+  // isLoading available via state.bookings.isLoading if needed in UI later
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      dispatch(setLoading(true));
+      try {
+        const result = await adminService.bookings({
+          page: 1,
+          limit: 100,
+          search: searchQuery || undefined,
+          status: statusFilter !== "all" ? statusFilter : undefined,
+        });
+        if (!cancelled) {
+          dispatch(setBookings(result.items as Booking[]));
+        }
+      } catch (err) {
+        if (!cancelled) {
+          toast({
+            title: "Failed to load bookings",
+            description:
+              err instanceof ApiError ? err.message : "Please try again.",
+            variant: "destructive",
+          });
+        }
+      } finally {
+        if (!cancelled) dispatch(setLoading(false));
+      }
+    };
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [dispatch, searchQuery, statusFilter]);
 
   // Sync URL state with Redux filters
   useEffect(() => {
